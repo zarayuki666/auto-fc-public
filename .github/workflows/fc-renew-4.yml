@@ -4,12 +4,11 @@
 # 多账号就复制这个文件：cp fc-renew.yml fc-renew-2.yml，然后改 5 处
 # （文件里所有要改的地方都用 ①②③④⑤ 标了，搜 `①` 逐个过一遍就行）：
 #
-#   本文件是 fc-renew.yml 的副本（一次性/临时用），刻意改了四处：
-#   ①  name:      🔄 FC 实例重建 ①  →  🔄 FC 实例重建 ④（concurrency 按 workflow 名互斥）
-#   ②  去掉 schedule，只留 workflow_dispatch —— 只手动跑，不参与每日轮转
-#   ③  FC_MODE   写死 'rebuild'（不读 vars.FC_MODE，免得仓库级变量把它盖回 delay）
-#   ④  TIME_DIR   fc/1 → fc/4（独占目录，否则 time.txt 提交和 ① 互相覆盖）
-#   账号 / Secret / PRIVATE_REPO 全部沿用 fc-renew.yml（同一个号）。
+#   ①  name:        🔄 FC 实例重建 ④
+#   ②  cron:        '26 13 * * *'
+#   ③  FC_USER:     secrets.FC_USER_4
+#   ④  FC_PASS:     secrets.FC_PASS_4
+#   ⑤  TIME_DIR:    fc/4
 #
 #   concurrency 不用改：用的是 ${{ github.workflow }}，每个文件天然互斥。
 #   TG 和代理的 Secret 各账号共用，不用复制。
@@ -29,7 +28,7 @@
 #
 # Secrets（公开仓库 → Settings → Secrets and variables → Actions）
 #   PRIVATE_REPO_TOKEN   读 fc-private 用的 GitHub token（HTTPS 检出，唯一方式）
-#   FC_USER / FC_PASS    第 1 个账号的用户名（或邮箱）和密码
+#   FC_USER / FC_PASS    第 4 个账号
 #   FC_USER_2 / FC_PASS_2  第 2 个账号；第 3 个就 _3，以此类推
 #   FC_TG_TOKEN          Telegram Bot Token（可选，不配就不发报告）
 #   FC_TG_CHAT           Telegram chat id（可选，多个用逗号分隔）
@@ -53,10 +52,15 @@
 #   FC_DUE_DAYS            默认 2（→ 开通第 29 天动手，仅 rebuild 用）
 # =============================================================================
 
-name: 🔄 FC 实例重建 ④          # 副本：手动触发的一次性 rebuild
+name: 🔄 FC 实例重建 ④          # ① 复制后改成 ②③…
 
 on:
-  # 只手动触发：本文件是一次性 rebuild，不排定时（每天重建同一个号不是这里要的）
+  schedule:
+    # ② 每个账号的触发时间错开，别挤在同一分钟。
+    #    cron 用 UTC，+8 小时才是北京时间；也避开整点，减少和其他任务撞车。
+    #    统一 33 13 * * * → 北京 21:33（延期窗口宽 48 小时，三个号同点也不冲突：
+    #    concurrency 按 workflow 名互斥，各跑各的）
+    - cron: '26 13 * * *'
   workflow_dispatch:
     inputs:
       phase:
@@ -91,9 +95,9 @@ jobs:
       # 手动触发不取消正在跑的 run：新 run 排队等待，避免打断续期/签到半路
       cancel-in-progress: false
     env:
-      # ── 凭据（③④ 每个账号改这里；Secret 里对应 FC_USER_2 / FC_PASS_2）──
-      FC_USER: ${{ secrets.FC_USER }}
-      FC_PASS: ${{ secrets.FC_PASS }}
+      # ── 凭据（③④ 每个账号改这里；Secret 里对应 FC_USER_4 / FC_PASS_4）──
+      FC_USER: ${{ secrets.FC_USER_4 }}
+      FC_PASS: ${{ secrets.FC_PASS_4 }}
       # ── 通知 ──────────────────────────────────────────────────────────
       FC_TG_TOKEN: ${{ secrets.FC_TG_TOKEN }}
       FC_TG_CHAT: ${{ secrets.FC_TG_CHAT }}
@@ -109,8 +113,8 @@ jobs:
       #             不发 TG，抢到那一轮才发「📮 FC 抢机报告」
       # 想让某个号改行为，就在这里改默认值；三个号要统一就在仓库
       # Variables 里设 FC_MODE，它的优先级高于这里的默认值。
-      # 本文件：① 是 dora（有实例、走延期），默认 delay
-      FC_MODE: 'rebuild'            # 写死 → 这一轮走「备份镜像 → 退订 → 用镜像重开」
+      # 本文件：④ 默认 delay
+      FC_MODE: ${{ vars.FC_MODE || 'delay' }}
       # ── 抢机盯哪一档（只对 FC_MODE=grab 有意义）──────────────────────
       # 留空 = 抢「头衔专属价」里最大的那档（先比核数再比内存）。
       # 想只盯某一档就填，三种写法等价（大小写不敏感、忽略书名号）：
@@ -137,7 +141,7 @@ jobs:
       # ── 私有仓库 ──────────────────────────────────────────────────────
       PRIVATE_REPO: doraemon6789/fc-private
       PROJECT_DIR: fc-private
-      TIME_DIR: fc/4            # ④ 独占目录，别和 ① 共用
+      TIME_DIR: fc/4            # ⑤ 每个账号一个目录，别和别的账号共用
 
     steps:
       - name: 检出公开仓库
@@ -348,4 +352,3 @@ jobs:
           echo "待删除 $count 条超过 24 小时的已完成记录（并发 10 路）"
           echo "$to_delete" | xargs -P 10 -I{} sh -c 'gh run delete "$1" --repo "$2" >/dev/null 2>&1 || true' _ {} "$GITHUB_REPOSITORY"
           echo "清理完成：保留最近 24 小时记录及所有未完成记录"
-
