@@ -5,7 +5,7 @@
 # （文件里所有要改的地方都用 ①②③④⑤ 标了，搜 `①` 逐个过一遍就行）：
 #
 #   ①  name:        🔄 FC 实例重建 ①   → ②
-#   ②  cron:        '23 19 * * *'      → 错开（见下方 on.schedule 的注释）
+#   ②  cron:        '45 20 * * *'      → 错开（见下方 on.schedule 的注释）
 #   ③  FC_USER:     secrets.FC_USER    → secrets.FC_USER_2
 #   ④  FC_PASS:     secrets.FC_PASS    → secrets.FC_PASS_2
 #   ⑤  TIME_DIR:    fc/1               → fc/2
