@@ -4,11 +4,11 @@
 # 多账号就复制这个文件：cp fc-renew.yml fc-renew-2.yml，然后改 5 处
 # （文件里所有要改的地方都用 ①②③④⑤ 标了，搜 `①` 逐个过一遍就行）：
 #
-#   ①  name:        🔄 FC 实例重建 ①   → ②
-#   ②  cron:        '23 19 * * *'      → 错开（见下方 on.schedule 的注释）
-#   ③  FC_USER:     secrets.FC_USER    → secrets.FC_USER_2
-#   ④  FC_PASS:     secrets.FC_PASS    → secrets.FC_PASS_2
-#   ⑤  TIME_DIR:    fc/1               → fc/2
+#   ①  name:        🔄 FC 实例重建 ③
+#   ②  cron:        '56 12 * * *'
+#   ③  FC_USER:     secrets.FC_USER_3
+#   ④  FC_PASS:     secrets.FC_PASS_3
+#   ⑤  TIME_DIR:    fc/3
 #
 #   concurrency 不用改：用的是 ${{ github.workflow }}，每个文件天然互斥。
 #   TG 和代理的 Secret 各账号共用，不用复制。
@@ -28,7 +28,7 @@
 #
 # Secrets（公开仓库 → Settings → Secrets and variables → Actions）
 #   PRIVATE_REPO_TOKEN   读 fc-private 用的 GitHub token（HTTPS 检出，唯一方式）
-#   FC_USER / FC_PASS    第 1 个账号（liwei 用 FC_USER_2 / FC_PASS_2）
+#   FC_USER / FC_PASS    第 3 个账号
 #   FC_USER_2 / FC_PASS_2  第 2 个账号；第 3 个就 _3，以此类推
 #   FC_TG_TOKEN          Telegram Bot Token（可选，不配就不发报告）
 #   FC_TG_CHAT           Telegram chat id（可选，多个用逗号分隔）
@@ -60,7 +60,7 @@ on:
     #    cron 用 UTC，+8 小时才是北京时间；也避开整点，减少和其他任务撞车。
     #    统一 33 13 * * * → 北京 21:33（延期窗口宽 48 小时，三个号同点也不冲突：
     #    concurrency 按 workflow 名互斥，各跑各的）
-    - cron: '26 12 * * *'
+    - cron: '56 12 * * *'
   workflow_dispatch:
     inputs:
       phase:
@@ -95,7 +95,7 @@ jobs:
       # 手动触发不取消正在跑的 run：新 run 排队等待，避免打断续期/签到半路
       cancel-in-progress: false
     env:
-      # ── 凭据（③④ 每个账号改这里；Secret 里对应 FC_USER_2 / FC_PASS_2）──
+      # ── 凭据（③④ 每个账号改这里；Secret 里对应 FC_USER_3 / FC_PASS_3）──
       FC_USER: ${{ secrets.FC_USER_3 }}
       FC_PASS: ${{ secrets.FC_PASS_3 }}
       # ── 通知 ──────────────────────────────────────────────────────────
@@ -113,8 +113,8 @@ jobs:
       #             不发 TG，抢到那一轮才发「📮 FC 抢机报告」
       # 想让某个号改行为，就在这里改默认值；三个号要统一就在仓库
       # Variables 里设 FC_MODE，它的优先级高于这里的默认值。
-      # 本文件：③ 是 sharp（抢机号），默认 grab
-      FC_MODE: ${{ vars.FC_MODE || 'grab' }}
+      # 本文件：③ 默认 delay
+      FC_MODE: ${{ vars.FC_MODE || 'delay' }}
       # ── 抢机盯哪一档（只对 FC_MODE=grab 有意义）──────────────────────
       # 留空 = 抢「头衔专属价」里最大的那档（先比核数再比内存）。
       # 想只盯某一档就填，三种写法等价（大小写不敏感、忽略书名号）：
@@ -352,4 +352,3 @@ jobs:
           echo "待删除 $count 条超过 24 小时的已完成记录（并发 10 路）"
           echo "$to_delete" | xargs -P 10 -I{} sh -c 'gh run delete "$1" --repo "$2" >/dev/null 2>&1 || true' _ {} "$GITHUB_REPOSITORY"
           echo "清理完成：保留最近 24 小时记录及所有未完成记录"
-
