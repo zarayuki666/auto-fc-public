@@ -52,7 +52,7 @@
 #   FC_DUE_DAYS            默认 2（→ 开通第 29 天动手，仅 rebuild 用）
 # =============================================================================
 
-name: 🔄 FC 实例重建 ⑥          # ① 复制后改成 ②③…
+name: 🔄 FC 实例重建 ③          # ① 复制后改成 ②③…
 
 on:
   schedule:
@@ -96,8 +96,8 @@ jobs:
       cancel-in-progress: false
     env:
       # ── 凭据（③④ 每个账号改这里；Secret 里对应 FC_USER_2 / FC_PASS_2）──
-      FC_USER: ${{ secrets.FC_USER_6 }}
-      FC_PASS: ${{ secrets.FC_PASS_6 }}
+      FC_USER: ${{ secrets.FC_USER_3 }}
+      FC_PASS: ${{ secrets.FC_PASS_3 }}
       # ── 通知 ──────────────────────────────────────────────────────────
       FC_TG_TOKEN: ${{ secrets.FC_TG_TOKEN }}
       FC_TG_CHAT: ${{ secrets.FC_TG_CHAT }}
@@ -141,7 +141,7 @@ jobs:
       # ── 私有仓库 ──────────────────────────────────────────────────────
       PRIVATE_REPO: doraemon6789/fc-private
       PROJECT_DIR: fc-private
-      TIME_DIR: fc/6            # ⑤ 每个账号一个目录，别和别的账号共用
+      TIME_DIR: fc/3            # ⑤ 每个账号一个目录，别和别的账号共用
 
     steps:
       - name: 检出公开仓库
